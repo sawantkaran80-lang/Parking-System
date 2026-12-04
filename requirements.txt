@@ -1,0 +1,24 @@
+# Web framework & ASGI server
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+jinja2>=3.1.4
+python-multipart>=0.0.12
+
+# Database (SQLite built-in; pymysql optional for MySQL switch)
+sqlalchemy>=2.0.36
+python-dotenv>=1.0.1
+# pymysql>=1.1.1  # Uncomment if switching DATABASE_URL to MySQL
+
+# Authentication & password hashing
+bcrypt>=4.2.0
+pyjwt>=2.9.0
+
+# Computer Vision & ANPR (used in next modules)
+opencv-python>=4.10.0
+ultralytics>=8.3.0
+easyocr>=1.7.2
+numpy>=1.26.0
+
+# Testing
+pytest>=8.3.0
+httpx>=0.27.0

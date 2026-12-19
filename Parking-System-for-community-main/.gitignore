@@ -1,0 +1,31 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+
+# Local database & generated media
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/captures/
+data/dataset/
+
+# Model weights & training runs (large binary files)
+*.pt
+*.onnx
+runs/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

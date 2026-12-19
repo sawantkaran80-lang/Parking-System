@@ -1,0 +1,370 @@
+/* Parking Map & Layout Editor styles (reuses variables from /static/style.css) */
+
+/* Make anchor tags in navbar look identical to .nav-btn buttons */
+a.nav-btn {
+    text-decoration: none;
+}
+
+/* ---------- Summary Counters ---------- */
+.parking-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.summary-group-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.border-blue {
+    border-top: 4px solid #2563eb;
+}
+
+.border-purple {
+    border-top: 4px solid #7c3aed;
+}
+
+.summary-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.96rem;
+}
+
+.icon-chip {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.chip-blue { background: #dbeafe; color: #2563eb; }
+.chip-purple { background: #f3e8ff; color: #7c3aed; }
+
+.summary-group-title .icon-chip + strong {
+    margin-right: auto;
+}
+
+.summary-mini-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: center;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 8px 6px;
+}
+
+.summary-mini-stats span {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.summary-mini-stats strong {
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+
+/* ---------- Mode Switch & Editor Toolbar ---------- */
+.mode-switch {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.editor-toolbar {
+    margin-bottom: 16px;
+    border-left: 4px solid var(--primary);
+}
+
+.editor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.editor-dim-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.editor-dim-group label {
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.editor-dim-group input {
+    width: 68px;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+.editor-brushes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.brush-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.brush-btn:hover {
+    background: #f1f5f9;
+}
+
+.brush-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+.editor-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.editor-hint {
+    margin-top: 10px;
+}
+
+/* ---------- Legend ---------- */
+.map-legend {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.legend-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.swatch-available {
+    background: #dcfce7;
+    border: 2px solid #16a34a;
+}
+
+.swatch-occupied {
+    background: #fee2e2;
+    border: 2px solid #dc2626;
+}
+
+.swatch-2w {
+    background: #f0f9ff;
+    border: 3px solid #2563eb;
+    color: #2563eb;
+}
+
+.swatch-4w {
+    background: #faf5ff;
+    border: 3px solid #7c3aed;
+    color: #7c3aed;
+}
+
+.legend-updated {
+    margin-left: auto;
+}
+
+/* ---------- Parking Grid Board ---------- */
+.map-board-card {
+    padding: 18px;
+}
+
+.map-board-header {
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.entry-gate-marker {
+    display: inline-block;
+    background: #14142b;
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 6px 18px;
+    border-radius: 999px;
+}
+
+.parking-grid-scroll {
+    overflow: auto;
+    padding: 14px;
+    border-radius: 12px;
+    background:
+        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        #f8fafc;
+    background-size: 24px 24px;
+    border: 1px solid var(--border);
+    max-height: 70vh;
+}
+
+.parking-grid {
+    display: grid;
+    gap: 10px;
+    width: max-content;
+    min-width: 100%;
+    user-select: none; /* Prevents text highlight while drag-painting */
+}
+
+/* ---------- Slot Cells ---------- */
+.slot-cell {
+    min-width: 96px;
+    height: 92px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    position: relative;
+}
+
+.slot-empty {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px dashed #cbd5e1;
+    color: #94a3b8;
+    font-weight: 500;
+    font-size: 0.72rem;
+}
+
+.slot-cell.editing {
+    cursor: pointer;
+}
+
+.slot-cell.editing:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
+}
+
+.slot-active {
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
+}
+
+.slot-active:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+}
+
+/* Status Fill: GREEN = available, RED = occupied/unavailable */
+.slot-available {
+    background: #bbf7d0;
+    color: #14532d;
+}
+
+.slot-occupied {
+    background: #fecaca;
+    color: #7f1d1d;
+}
+
+/* Vehicle Type Border: BLUE = two-wheeler, PURPLE = four-wheeler */
+.slot-type-2w {
+    border: 3px solid #2563eb;
+}
+
+.slot-type-2w .slot-icon {
+    color: #1d4ed8;
+}
+
+.slot-type-4w {
+    border: 3px solid #7c3aed;
+}
+
+.slot-type-4w .slot-icon {
+    color: #6d28d9;
+}
+
+.slot-icon svg {
+    width: 28px;
+    height: 28px;
+}
+
+.slot-label {
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+
+.slot-sub {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.66rem;
+    font-weight: 700;
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.slot-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 0.92rem;
+}
+
+.detail-kv {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+    .parking-summary-grid {
+        grid-template-columns: 1fr;
+    }
+    .legend-updated {
+        margin-left: 0;
+    }
+}

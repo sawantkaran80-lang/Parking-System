@@ -1,0 +1,1 @@
+# Keeps the data/ directory tracked in git while ignoring local .db files.

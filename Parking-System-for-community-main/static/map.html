@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parking Map — Society Gate ANPR</title>
+    <link rel="stylesheet" href="/static/style.css?v=3" />
+    <link rel="stylesheet" href="/static/css/map.css?v=1" />
+</head>
+<body>
+    <!-- ================= AUTH REQUIRED NOTICE (shown if not logged in) ================= -->
+    <section id="authRequiredView" class="login-screen hidden">
+        <div class="login-card">
+            <div class="brand-header">
+                <div class="brand-badge">ANPR</div>
+                <div>
+                    <h1>Sign In Required</h1>
+                    <p class="muted">Please log in on the main dashboard to access the Parking Map.</p>
+                </div>
+            </div>
+            <a href="/" class="btn btn-primary btn-full">Go to Login Page</a>
+        </div>
+    </section>
+
+    <!-- ================= MAIN PARKING MAP APP ================= -->
+    <div id="mapAppShell" class="app-shell hidden">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="topbar-brand">
+                    <span class="brand-badge small">ANPR</span>
+                    <span class="brand-title">Society Gate</span>
+                </div>
+
+                <nav class="nav-links" aria-label="Dashboard navigation">
+                    <a href="/?page=home" class="nav-btn">Home</a>
+                    <a href="/?page=alerts" class="nav-btn">Alerts</a>
+                    <a href="/?page=vehicles" id="navVehiclesLink" class="nav-btn hidden">Vehicles</a>
+                    <a href="/?page=users" id="navUsersLink" class="nav-btn hidden">Users</a>
+                    <a href="/?page=search" class="nav-btn">Search &amp; Reports</a>
+                    <a href="/static/map.html" class="nav-btn active">Map</a>
+                </nav>
+
+                <div class="topbar-user">
+                    <span id="mapUserDisplayName" class="user-name"></span>
+                    <span id="mapUserRoleBadge" class="role-badge"></span>
+                    <button type="button" id="mapLogoutBtn" class="btn btn-ghost btn-sm">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Header & Mode Toggle -->
+            <div class="page-header">
+                <div>
+                    <h2>Society Parking Map</h2>
+                    <p class="muted">Live slot occupancy, two-wheeler &amp; four-wheeler zones, and manual gate control</p>
+                </div>
+                <div class="toolbar">
+                    <div class="live-indicator" id="mapPollingIndicator">
+                        <span class="pulse-dot"></span>
+                        <span>Auto-refresh: 5s</span>
+                    </div>
+                    <button type="button" id="refreshMapBtn" class="btn btn-outline btn-sm">Refresh</button>
+                    <div id="adminModeSwitch" class="mode-switch hidden" role="group" aria-label="Map mode">
+                        <button type="button" id="modeViewBtn" class="btn btn-primary btn-sm">Live View</button>
+                        <button type="button" id="modeEditBtn" class="btn btn-outline btn-sm">Edit Layout</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Counters (Separate for Two-Wheeler and Four-Wheeler) -->
+            <div class="parking-summary-grid">
+                <div class="summary-group-card border-blue">
+                    <div class="summary-group-title">
+                        <span class="icon-chip chip-blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                <circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/>
+                                <path d="M6 17l4-7h5l3 7M9 10h3l2-3h3"/>
+                            </svg>
+                        </span>
+                        <strong>Two-Wheelers</strong>
+                    </div>
+                    <div class="summary-mini-stats">
+                        <div><span>Total</span><strong id="twTotal">0</strong></div>
+                        <div><span>Available</span><strong id="twAvailable" class="text-green">0</strong></div>
+                        <div><span>Occupied</span><strong id="twOccupied" class="text-red">0</strong></div>
+                    </div>
+                </div>
+
+                <div class="summary-group-card border-purple">
+                    <div class="summary-group-title">
+                        <span class="icon-chip chip-purple">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                <path d="M5 17h14M6 17l1-6h10l1 6M8 11l1.5-4h5L16 11"/>
+                                <circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/>
+                            </svg>
+                        </span>
+                        <strong>Four-Wheelers</strong>
+                    </div>
+                    <div class="summary-mini-stats">
+                        <div><span>Total</span><strong id="fwTotal">0</strong></div>
+                        <div><span>Available</span><strong id="fwAvailable" class="text-green">0</strong></div>
+                        <div><span>Occupied</span><strong id="fwOccupied" class="text-red">0</strong></div>
+                    </div>
+                </div>
+
+                <div class="summary-group-card">
+                    <div class="summary-group-title">
+                        <strong>Overall Capacity</strong>
+                        <span id="gridDimBadge" class="badge badge-neutral">4 &times; 8</span>
+                    </div>
+                    <div class="summary-mini-stats">
+                        <div><span>Total</span><strong id="allTotal">0</strong></div>
+                        <div><span>Free</span><strong id="allAvailable" class="text-green">0</strong></div>
+                        <div><span>Occupied</span><strong id="allOccupied" class="text-red">0</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Layout Editor Toolbar -->
+            <section id="editorToolbar" class="card editor-toolbar hidden" aria-label="Parking layout editor controls">
+                <div class="editor-row">
+                    <div class="editor-dim-group">
+                        <label for="gridRowsInput">Rows</label>
+                        <input id="gridRowsInput" type="number" min="1" max="30" value="4" />
+                        <span class="muted">&times;</span>
+                        <label for="gridColsInput">Cols</label>
+                        <input id="gridColsInput" type="number" min="1" max="30" value="8" />
+                        <button type="button" id="applyGridSizeBtn" class="btn btn-outline btn-sm">Apply Size</button>
+                    </div>
+
+                    <div class="editor-brushes" role="group" aria-label="Paint brush">
+                        <span class="muted small-text"><strong>Brush:</strong></span>
+                        <button type="button" class="brush-btn active" data-brush="CYCLE">Click to Cycle</button>
+                        <button type="button" class="brush-btn" data-brush="TWO_WHEELER">2W Bike</button>
+                        <button type="button" class="brush-btn" data-brush="FOUR_WHEELER">4W Car</button>
+                        <button type="button" class="brush-btn" data-brush="EMPTY">Empty / Remove</button>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="button" id="autoLabelBtn" class="btn btn-outline btn-sm">Auto-Label</button>
+                        <button type="button" id="saveLayoutBtn" class="btn btn-primary btn-sm">Save Layout</button>
+                    </div>
+                </div>
+                <p class="muted small-text editor-hint">
+                    Tip: Click any cell to cycle <strong>Empty &rarr; Two-Wheeler &rarr; Four-Wheeler &rarr; Empty</strong>,
+                    or pick a brush and <strong>click-and-drag</strong> across multiple cells to paint fast.
+                </p>
+                <div id="editorMessage" class="form-error hidden" role="alert"></div>
+            </section>
+
+            <!-- Legend -->
+            <div class="card map-legend" aria-label="Parking map legend">
+                <div class="legend-item">
+                    <span class="legend-swatch swatch-available"></span>
+                    <span>Available (Green Fill)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch swatch-occupied"></span>
+                    <span>Occupied / Unavailable (Red Fill)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch swatch-2w">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                            <circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/>
+                            <path d="M6 17l4-7h5l3 7M9 10h3l2-3h3"/>
+                        </svg>
+                    </span>
+                    <span>Two-Wheeler (Blue Border + Bike)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch swatch-4w">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                            <path d="M5 17h14M6 17l1-6h10l1 6M8 11l1.5-4h5L16 11"/>
+                            <circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/>
+                        </svg>
+                    </span>
+                    <span>Four-Wheeler (Purple Border + Car)</span>
+                </div>
+                <span id="mapLastUpdated" class="muted small-text legend-updated"></span>
+            </div>
+
+            <!-- CSS Grid Parking Map -->
+            <div class="card map-board-card">
+                <div class="map-board-header">
+                    <span class="entry-gate-marker">&darr; SOCIETY ENTRY / EXIT GATE &darr;</span>
+                </div>
+                <div id="parkingGridScroll" class="parking-grid-scroll">
+                    <div id="parkingGrid" class="parking-grid" aria-label="Parking slot grid"></div>
+                </div>
+                <div id="emptyMapNotice" class="empty-cell hidden">
+                    No parking slots configured yet. Admin can click <strong>Edit Layout</strong> to create slots or run <code>python scripts/seed_parking.py</code>.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= OCCUPIED SLOT DETAILS MODAL ================= -->
+    <div id="slotDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="card-header">
+                <h3 id="detailSlotTitle">Slot Details</h3>
+                <button type="button" id="closeDetailModalBtn" class="btn btn-ghost btn-sm">&times;</button>
+            </div>
+            <div id="detailSlotBody" class="slot-detail-body"></div>
+            <div id="detailSlotError" class="form-error hidden" role="alert"></div>
+            <div class="modal-actions">
+                <button type="button" id="cancelDetailModalBtn" class="btn btn-outline">Close</button>
+                <button type="button" id="freeSlotBtn" class="btn btn-danger">Free Slot</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MANUAL ASSIGN MODAL (AVAILABLE SLOT) ================= -->
+    <div id="assignSlotModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="card-header">
+                <h3 id="assignSlotTitle">Assign Vehicle to Slot</h3>
+                <button type="button" id="closeAssignModalBtn" class="btn btn-ghost btn-sm">&times;</button>
+            </div>
+            <form id="assignSlotForm" class="stack-form">
+                <p id="assignSlotMeta" class="muted small-text"></p>
+                <div class="form-group">
+                    <label for="assignPlateInput">Vehicle Registration Number</label>
+                    <input id="assignPlateInput" type="text" placeholder="e.g. MH12AB1234 or visitor plate" maxlength="20" required />
+                </div>
+                <div id="assignSlotError" class="form-error hidden" role="alert"></div>
+                <div class="modal-actions">
+                    <button type="button" id="cancelAssignModalBtn" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="confirmAssignBtn" class="btn btn-primary">Assign Slot</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="mapToastContainer" class="toast-container" aria-live="polite"></div>
+    <script src="/static/js/map.js?v=1"></script>
+</body>
+</html>

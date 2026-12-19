@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/style.css?v=4" />
+</head>
+<body>
+    <!-- ================= LOGIN VIEW ================= -->
+    <section id="loginView" class="login-screen">
+        <div class="login-card">
+            <div class="brand-header">
+                <div class="brand-badge">ANPR</div>
+                <div>
+                    <h1>Society Gate Monitor</h1>
+                    <p class="muted">Vehicle Number Plate Recognition System</p>
+                </div>
+            </div>
+
+            <form id="loginForm" class="stack-form">
+                <div class="form-group">
+                    <label for="loginUsername">Username</label>
+                    <input
+                        id="loginUsername"
+                        type="text"
+                        placeholder="Enter username"
+                        autocomplete="username"
+                        required
+                    />
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input
+                        id="loginPassword"
+                        type="password"
+                        placeholder="Enter password"
+                        autocomplete="current-password"
+                        required
+                    />
+                </div>
+                <div id="loginError" class="form-error hidden" role="alert"></div>
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">
+                    Sign In
+                </button>
+            </form>
+
+            <p class="login-hint muted">
+                Roles: <strong>Admin</strong> (manage vehicles, users &amp; reports) &middot;
+                <strong>Security Guard</strong> (quick lookup, logs &amp; alerts)
+            </p>
+        </div>
+    </section>
+
+    <!-- ================= AUTHENTICATED DASHBOARD SHELL ================= -->
+    <div id="appShell" class="app-shell hidden">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="topbar-brand">
+                    <span class="brand-badge small">ANPR</span>
+                    <span class="brand-title">Society Gate</span>
+                </div>
+
+                <nav class="nav-links" aria-label="Dashboard navigation">
+                    <button type="button" class="nav-btn active" data-page="home">Home</button>
+                    <button type="button" class="nav-btn" data-page="alerts">
+                        Alerts <span id="openAlertsBadge" class="count-pill hidden">0</span>
+                    </button>
+                    <button type="button" id="navVehiclesBtn" class="nav-btn hidden" data-page="vehicles">
+                        Vehicles
+                    </button>
+                    <button type="button" id="navUsersBtn" class="nav-btn hidden" data-page="users">
+                        Users
+                    </button>
+                    <button type="button" class="nav-btn" data-page="search">Search &amp; Reports</button>
+                    <a href="/static/map.html" class="nav-btn">Map</a>
+                </nav>
+
+                <div class="topbar-user">
+                    <span id="liveClock" class="live-clock" aria-label="Current time"></span>
+                    <button
+                        type="button"
+                        id="soundToggleBtn"
+                        class="btn btn-outline btn-sm"
+                        title="Toggle siren sound for unregistered vehicle entries"
+                    >
+                        Siren: ON
+                    </button>
+                    <span id="userDisplayName" class="user-name"></span>
+                    <span id="userRoleBadge" class="role-badge"></span>
+                    <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- ---------- HOME PAGE ---------- -->
+            <section id="page-home" class="page-section">
+                <!-- Hero + Floating Quick Vehicle Verification (Park+-inspired layout, 100% report scope) -->
+                <div class="hero-band">
+                    <div class="hero-copy">
+                        <div class="hero-eyebrow">
+                            <span class="pulse-dot"></span>
+                            <span>Smart Residential Security &middot; Auto-refresh 5s</span>
+                        </div>
+                        <h2>Every gate entry,<br />verified automatically</h2>
+                        <p class="hero-subtitle">
+                            Detect Indian vehicle number plates with AI, verify residents against the society database,
+                            log movements, and flag unregistered visitors instantly.
+                        </p>
+                        <div class="hero-actions">
+                            <button type="button" id="refreshHomeBtn" class="btn btn-outline btn-sm">
+                                Refresh Live Data
+                            </button>
+                            <button type="button" class="btn btn-soft btn-sm hero-nav-jump" data-page="search">
+                                View Reports
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="hero-lookup-card">
+                        <div class="lookup-card-tabs">
+                            <span class="lookup-tab active">Verify Plate</span>
+                            <span class="lookup-tab-note">Society Database</span>
+                        </div>
+                        <form id="quickLookupForm" class="stack-form">
+                            <div class="form-group">
+                                <label for="quickLookupInput">Enter vehicle registration number</label>
+                                <input
+                                    id="quickLookupInput"
+                                    type="text"
+                                    placeholder="e.g. MH12AB1234"
+                                    maxlength="20"
+                                    required
+                                />
+                            </div>
+                            <button type="submit" id="quickLookupBtn" class="btn btn-primary btn-full">
+                                Check Registration Status
+                            </button>
+                            <div class="sample-chips" aria-label="Sample plate numbers">
+                                <span class="chips-label">Try:</span>
+                                <button type="button" class="plate-chip" data-plate="MH12AB1234">MH12AB1234</button>
+                                <button type="button" class="plate-chip" data-plate="DL01CA9988">DL01CA9988</button>
+                                <button type="button" class="plate-chip chip-danger" data-plate="MH14XY9999">MH14XY9999</button>
+                            </div>
+                        </form>
+                        <div id="quickLookupResult" class="lookup-result hidden" role="status"></div>
+                    </div>
+                </div>
+
+                <!-- Core Modules Strip (mirrors Park+ icon strip, strictly report modules) -->
+                <div class="modules-strip" aria-label="Core project modules">
+                    <button type="button" class="module-tile hero-nav-jump" data-page="home">
+                        <span class="module-icon icon-purple">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span>
+                        <span>Plate Detection</span>
+                    </button>
+                    <button type="button" class="module-tile hero-nav-jump" data-page="home">
+                        <span class="module-icon icon-blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3M7 12h10"/></svg>
+                        </span>
+                        <span>OCR Reader</span>
+                    </button>
+                    <button type="button" class="module-tile hero-nav-jump" data-page="vehicles">
+                        <span class="module-icon icon-green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14M6 17l1-5h10l1 5M8 12l1.5-4h5L16 12"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>
+                        </span>
+                        <span>Registered Vehicles</span>
+                    </button>
+                    <button type="button" class="module-tile hero-nav-jump" data-page="alerts">
+                        <span class="module-icon icon-red">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                        </span>
+                        <span>Unregistered Alerts</span>
+                    </button>
+                    <button type="button" class="module-tile hero-nav-jump" data-page="search">
+                        <span class="module-icon icon-amber">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+                        </span>
+                        <span>Logs &amp; Reports</span>
+                    </button>
+                </div>
+
+                <div id="sirenBanner" class="siren-banner hidden" role="alert">
+                    <div>
+                        <strong>SIREN ALERT:</strong>
+                        <span id="sirenBannerText">Unregistered vehicle entered at the gate!</span>
+                    </div>
+                    <button type="button" id="dismissSirenBtn" class="btn btn-danger btn-sm">
+                        Silence &amp; Dismiss
+                    </button>
+                </div>
+
+                <!-- Stat Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Today's Entries</span>
+                            <span class="stat-icon icon-green">&darr;</span>
+                        </div>
+                        <strong id="statEntries" class="stat-value text-green">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Today's Exits</span>
+                            <span class="stat-icon icon-blue">&uarr;</span>
+                        </div>
+                        <strong id="statExits" class="stat-value text-blue">0</strong>
+                    </div>
+                    <div class="stat-card stat-card-danger">
+                        <div class="stat-top">
+                            <span class="stat-label">Unregistered Today</span>
+                            <span class="stat-icon icon-red">!</span>
+                        </div>
+                        <strong id="statUnregistered" class="stat-value text-red">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Open Alerts</span>
+                            <span class="stat-icon icon-amber">&#9679;</span>
+                        </div>
+                        <strong id="statOpenAlerts" class="stat-value text-amber">0</strong>
+                    </div>
+                </div>
+
+                <!-- Interactive Gate Barrier & Live Algorithm Pipeline (Demo Mode) -->
+                <div class="gate-command-grid">
+                    <div class="card gate-visual-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Smart Gate Barrier Simulator</h3>
+                                <p class="muted small-text">Software simulation of gate response on each verification</p>
+                            </div>
+                            <span id="gateStatusBadge" class="badge badge-neutral">STANDBY</span>
+                        </div>
+
+                        <div class="barrier-stage" id="barrierStage">
+                            <div class="barrier-road">
+                                <div class="road-dash"></div>
+                                <div class="road-dash"></div>
+                                <div class="road-dash"></div>
+                            </div>
+                            <div class="barrier-pedestal">
+                                <div class="barrier-beacon" id="barrierBeacon"></div>
+                                <div class="barrier-hinge"></div>
+                                <div class="barrier-arm" id="barrierArm">
+                                    <span class="barrier-stripe"></span>
+                                    <span class="barrier-stripe"></span>
+                                    <span class="barrier-stripe"></span>
+                                    <span class="barrier-stripe"></span>
+                                </div>
+                            </div>
+                            <div class="gate-readout">
+                                <span id="gateReadoutPlate" class="gate-readout-plate">NO VEHICLE</span>
+                                <span id="gateReadoutMsg" class="gate-readout-msg">Waiting for plate scan...</span>
+                            </div>
+                        </div>
+
+                        <div class="pipeline-steps" aria-label="ANPR algorithm pipeline">
+                            <div class="pipe-step" data-step="1"><span>1</span>Capture</div>
+                            <div class="pipe-step" data-step="2"><span>2</span>Detect</div>
+                            <div class="pipe-step" data-step="3"><span>3</span>EasyOCR</div>
+                            <div class="pipe-step" data-step="4"><span>4</span>DB Check</div>
+                            <div class="pipe-step" data-step="5"><span>5</span>Barrier</div>
+                        </div>
+
+                        <div class="sim-controls">
+                            <button type="button" class="btn btn-sim btn-sim-green" data-sim-plate="MH12AB1234" data-sim-mode="ENTRY">
+                                + Registered Entry
+                            </button>
+                            <button type="button" class="btn btn-sim btn-sim-blue" data-sim-plate="DL01CA9988" data-sim-mode="EXIT">
+                                &uarr; Resident Exit
+                            </button>
+                            <button type="button" class="btn btn-sim btn-sim-red" data-sim-plate="MH14XY9999" data-sim-mode="ENTRY">
+                                ! Unregistered Alert
+                            </button>
+                            <button type="button" id="seedDemoBtn" class="btn btn-outline btn-sm">
+                                Load Sample Day
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card analytics-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Live Traffic Analytics</h3>
+                                <p class="muted small-text">Last 8 hours movement &amp; recognition accuracy</p>
+                            </div>
+                            <span id="insideNowPill" class="badge badge-blue">0 Inside</span>
+                        </div>
+
+                        <div class="analytics-body">
+                            <div class="chart-wrap">
+                                <div id="hourlyChart" class="hourly-chart" aria-label="Hourly entry exit chart">
+                                    <span class="muted small-text">No traffic data yet. Click "Load Sample Day" to preview.</span>
+                                </div>
+                                <div class="chart-legend">
+                                    <span><i class="legend-dot dot-green"></i>Entry</span>
+                                    <span><i class="legend-dot dot-purple"></i>Exit</span>
+                                </div>
+                            </div>
+
+                            <div class="donut-summary">
+                                <div class="donut-ring" id="securityDonut">
+                                    <div class="donut-center">
+                                        <strong id="donutPercent">0%</strong>
+                                        <span>Registered</span>
+                                    </div>
+                                </div>
+                                <div class="mini-metrics">
+                                    <div>
+                                        <span class="muted small-text">Avg OCR Confidence</span>
+                                        <strong id="avgConfidenceMetric">0%</strong>
+                                    </div>
+                                    <div>
+                                        <span class="muted small-text">Total Logged Events</span>
+                                        <strong id="totalLogsMetric">0</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Last Plate Image + Quick Image Scan -->
+                <div class="home-panels">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Last Detected Plate</h3>
+                            <span id="lastPlateStatus" class="badge badge-neutral">Waiting</span>
+                        </div>
+                        <div class="last-plate-body">
+                            <div id="lastPlateImageWrap" class="plate-preview-box plate-viewfinder">
+                                <img id="lastPlateImg" class="hidden" alt="Last detected number plate" />
+                                <span id="lastPlatePlaceholder" class="viewfinder-placeholder">
+                                    <span class="plate-sample-frame">IND &nbsp;&middot;&nbsp; MH 12 AB 1234</span>
+                                    <small>Waiting for camera capture or image upload</small>
+                                </span>
+                            </div>
+                            <div id="lastPlateDetails" class="plate-meta muted">
+                                Upload a vehicle frame or start the live gate camera pipeline.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Gate Camera Frame Upload</h3>
+                            <span class="badge badge-neutral">JPG / PNG</span>
+                        </div>
+                        <form id="detectForm" class="stack-form">
+                            <label for="detectFileInput" class="file-dropzone">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="dropzone-icon">
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                                </svg>
+                                <span id="detectFileName" class="dropzone-title">Click to select a vehicle image</span>
+                                <span class="muted small-text">Runs YOLO plate detection, OCR &amp; database check</span>
+                                <input id="detectFileInput" type="file" accept="image/*" required class="file-input-hidden" />
+                            </label>
+                            <div class="form-row">
+                                <div class="form-group flex-1">
+                                    <label for="detectGateMode">Gate Camera Mode</label>
+                                    <select id="detectGateMode">
+                                        <option value="AUTO">AUTO (Toggle Entry / Exit)</option>
+                                        <option value="ENTRY">ENTRY Gate</option>
+                                        <option value="EXIT">EXIT Gate</option>
+                                    </select>
+                                </div>
+                                <div class="form-group form-group-btn">
+                                    <button type="submit" id="detectSubmitBtn" class="btn btn-primary">
+                                        Run ANPR Detection
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="detectResultBox" class="detect-result hidden"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Live Log Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Live Vehicle Logs</h3>
+                        <span id="homeLastUpdated" class="muted small-text"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Plate Number</th>
+                                    <th>Owner / Flat</th>
+                                    <th>Movement</th>
+                                    <th>Confidence</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveLogsBody">
+                                <tr><td colspan="6" class="empty-cell">Loading logs...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ---------- ALERTS PAGE ---------- -->
+            <section id="page-alerts" class="page-section hidden">
+                <div class="page-header">
+                    <div>
+                        <h2>Security Alerts</h2>
+                        <p class="muted">Unregistered vehicles detected at the society gate</p>
+                    </div>
+                    <div class="toolbar">
+                        <select id="alertsStatusFilter" aria-label="Filter alerts by status">
+                            <option value="">All Statuses</option>
+                            <option value="OPEN" selected>Open Only</option>
+                            <option value="REVIEWED">Reviewed</option>
+                            <option value="RESOLVED">Resolved</option>
+                        </select>
+                        <button type="button" id="exportAlertsBtn" class="btn btn-outline btn-sm">
+                            Export CSV
+                        </button>
+                        <button type="button" id="refreshAlertsBtn" class="btn btn-outline btn-sm">
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Alert Time</th>
+                                    <th>Plate Number</th>
+                                    <th>Type</th>
+                                    <th>Movement</th>
+                                    <th>Confidence</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alertsTableBody">
+                                <tr><td colspan="7" class="empty-cell">Loading alerts...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="alertsPagination" class="pagination-bar"></div>
+                </div>
+            </section>
+
+            <!-- ---------- VEHICLES PAGE (ADMIN ONLY) ---------- -->
+            <section id="page-vehicles" class="page-section hidden">
+                <div class="page-header">
+                    <div>
+                        <h2>Registered Vehicles</h2>
+                        <p class="muted">Admin management for society resident vehicles</p>
+                    </div>
+                    <div class="toolbar">
+                        <input
+                            id="vehicleSearchInput"
+                            type="search"
+                            placeholder="Search plate, owner, or flat..."
+                        />
+                        <button type="button" id="addVehicleBtn" class="btn btn-primary">
+                            + Add Vehicle
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Reg. Number</th>
+                                    <th>Type</th>
+                                    <th>Owner Name</th>
+                                    <th>Flat No.</th>
+                                    <th>Contact</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vehiclesTableBody">
+                                <tr><td colspan="6" class="empty-cell">Loading vehicles...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ---------- USERS PAGE (ADMIN ONLY) ---------- -->
+            <section id="page-users" class="page-section hidden">
+                <div class="page-header">
+                    <div>
+                        <h2>Manage Users</h2>
+                        <p class="muted">Create and manage Admin and Security Guard accounts</p>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" id="addUserBtn" class="btn btn-primary">
+                            + Add User
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr><td colspan="4" class="empty-cell">Loading users...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ---------- SEARCH PAGE ---------- -->
+            <section id="page-search" class="page-section hidden">
+                <div class="page-header">
+                    <div>
+                        <h2>Search Logs &amp; Reports</h2>
+                        <p class="muted">Filter historical entries and exits, export CSV, or print a report</p>
+                    </div>
+                    <div class="toolbar no-print">
+                        <button type="button" id="exportLogsBtn" class="btn btn-outline btn-sm">
+                            Export CSV
+                        </button>
+                        <button type="button" id="printReportBtn" class="btn btn-outline btn-sm">
+                            Print Report
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <form id="searchForm" class="search-grid">
+                        <div class="form-group">
+                            <label for="searchNumber">Plate Number</label>
+                            <input id="searchNumber" type="text" placeholder="e.g. MH12AB1234" />
+                        </div>
+                        <div class="form-group">
+                            <label for="searchStartDate">From Date</label>
+                            <input id="searchStartDate" type="date" />
+                        </div>
+                        <div class="form-group">
+                            <label for="searchEndDate">To Date</label>
+                            <input id="searchEndDate" type="date" />
+                        </div>
+                        <div class="form-group">
+                            <label for="searchType">Movement</label>
+                            <select id="searchType">
+                                <option value="">All</option>
+                                <option value="ENTRY">ENTRY</option>
+                                <option value="EXIT">EXIT</option>
+                            </select>
+                        </div>
+                        <div class="search-actions">
+                            <button type="submit" class="btn btn-primary">Search</button>
+                            <button type="button" id="searchResetBtn" class="btn btn-outline">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Plate Number</th>
+                                    <th>Owner / Flat</th>
+                                    <th>Movement</th>
+                                    <th>Confidence</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="searchLogsBody">
+                                <tr><td colspan="6" class="empty-cell">Run a search to view logs.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="searchPagination" class="pagination-bar"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ================= ADD / EDIT VEHICLE MODAL ================= -->
+    <div id="vehicleModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="card-header">
+                <h3 id="vehicleModalTitle">Add Vehicle</h3>
+                <button type="button" id="closeVehicleModalBtn" class="btn btn-ghost btn-sm">&times;</button>
+            </div>
+            <form id="vehicleForm" class="stack-form">
+                <input type="hidden" id="vehicleEditId" />
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="vehicleRegInput">Registration Number</label>
+                        <input id="vehicleRegInput" type="text" placeholder="MH12AB1234" required />
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="vehicleTypeInput">Vehicle Type</label>
+                        <select id="vehicleTypeInput">
+                            <option value="FOUR_WHEELER">Four-Wheeler (Car)</option>
+                            <option value="TWO_WHEELER">Two-Wheeler (Bike)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="vehicleOwnerInput">Owner Name</label>
+                    <input id="vehicleOwnerInput" type="text" placeholder="Rajesh Sharma" required />
+                </div>
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="vehicleFlatInput">Flat Number</label>
+                        <input id="vehicleFlatInput" type="text" placeholder="A-101" required />
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="vehicleContactInput">Contact Number</label>
+                        <input id="vehicleContactInput" type="text" placeholder="9876543210" required />
+                    </div>
+                </div>
+                <div id="vehicleFormError" class="form-error hidden" role="alert"></div>
+                <div class="modal-actions">
+                    <button type="button" id="cancelVehicleModalBtn" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="saveVehicleBtn" class="btn btn-primary">Save Vehicle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= ADD USER MODAL ================= -->
+    <div id="userModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="card-header">
+                <h3>Add System User</h3>
+                <button type="button" id="closeUserModalBtn" class="btn btn-ghost btn-sm">&times;</button>
+            </div>
+            <form id="userForm" class="stack-form">
+                <div class="form-group">
+                    <label for="userNameInput">Full Name</label>
+                    <input id="userNameInput" type="text" placeholder="Main Gate Guard" required />
+                </div>
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="userUsernameInput">Username</label>
+                        <input id="userUsernameInput" type="text" placeholder="guard1" required />
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="userRoleInput">Role</label>
+                        <select id="userRoleInput">
+                            <option value="guard">Security Guard</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="userPasswordInput">Password</label>
+                    <input id="userPasswordInput" type="password" placeholder="Minimum 4 characters" minlength="4" required />
+                </div>
+                <div id="userFormError" class="form-error hidden" role="alert"></div>
+                <div class="modal-actions">
+                    <button type="button" id="cancelUserModalBtn" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="saveUserBtn" class="btn btn-primary">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+    <script src="/static/app.js?v=4"></script>
+</body>
+</html>
